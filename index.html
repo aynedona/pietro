@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>De Pepeco a Frangonildo — Storybook</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-navy: #0b132b;
+        --bg-slate: #141f3d;
+        --card-surface: #1b284b;
+        --card-light: #f8fafc;
+        --ink-light: #f8fafc;
+        --ink-muted: #b8c4e0;
+        --ink-dark: #0f172a;
+        --cyan: #38bdf8;
+        --gold: #fbbf24;
+        --coral: #fb7185;
+        --violet: #a78bfa;
+        --border-glow: rgba(148, 163, 184, 0.22);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        background-color: var(--bg-navy);
+        color: var(--ink-light);
+        line-height: 1.75;
+        overflow-x: hidden;
+        background-image:
+          radial-gradient(
+            circle at 15% 15%,
+            rgba(56, 189, 248, 0.14),
+            transparent 36%
+          ),
+          radial-gradient(
+            circle at 85% 25%,
+            rgba(251, 113, 133, 0.12),
+            transparent 38%
+          ),
+          radial-gradient(
+            circle at 50% 85%,
+            rgba(251, 191, 36, 0.1),
+            transparent 42%
+          );
+      }
+
+      /* Canvas de fogos de artifício */
+      #fireworksCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 9998;
+      }
+
+      .top-bar {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(94%, 980px);
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border-glow);
+        border-radius: 999px;
+        padding: 0.45rem 0.75rem 0.45rem 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        z-index: 900;
+        box-shadow: 0 16px 36px rgba(2, 6, 23, 0.45);
+      }
+
+      .brand-mark {
+        font-family: "Fraunces", serif;
+        font-weight: 800;
+        font-size: 0.92rem;
+        color: var(--gold);
+        white-space: nowrap;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 0.25rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-pill {
+        text-decoration: none;
+        color: var(--ink-muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+
+      .nav-pill:hover,
+      .nav-pill.active {
+        background: var(--cyan);
+        color: var(--ink-dark);
+      }
+
+      .confetti-trigger {
+        background: linear-gradient(135deg, var(--gold), var(--coral));
+        color: var(--ink-dark);
+        border: none;
+        border-radius: 999px;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.78rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          transform 0.2s ease,
+          filter 0.2s ease;
+      }
+
+      .confetti-trigger:hover {
+        transform: scale(1.05);
+        filter: brightness(1.06);
+      }
+
+      .scroll-line {
+        position: absolute;
+        bottom: 0;
+        left: 20px;
+        right: 20px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        border-radius: 999px;
+      }
+
+      .scroll-line-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(
+          90deg,
+          var(--cyan),
+          var(--gold),
+          var(--coral)
+        );
+      }
+
+      .hero {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 7rem clamp(1.25rem, 4vw, 3rem) 5rem;
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 2.5rem;
+        align-items: center;
+      }
+
+      .hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: var(--cyan);
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 0.4rem 0.95rem;
+        border-radius: 999px;
+        margin-bottom: 1.2rem;
+        animation: fadeRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .hero h1 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(2.6rem, 6vw, 4.6rem);
+        line-height: 1.04;
+        font-weight: 800;
+        margin-bottom: 1.2rem;
+        animation: fadeRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+      }
+
+      .hero h1 .pepeco-span {
+        color: var(--coral);
+      }
+
+      .hero h1 .frango-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, var(--gold), #fb923c);
+        color: var(--ink-dark);
+        padding: 0.04rem 0.55rem;
+        border-radius: 14px;
+        transform: rotate(-1.5deg);
+        box-shadow: 0 10px 24px rgba(251, 191, 36, 0.25);
+        transition: transform 0.25s ease;
+      }
+
+      .hero h1 .frango-badge:hover {
+        transform: rotate(2deg) scale(1.04);
+      }
+
+      .hero-desc {
+        color: var(--ink-muted);
+        font-size: clamp(1.04rem, 1.8vw, 1.2rem);
+        max-width: 560px;
+        margin-bottom: 1.85rem;
+        animation: fadeRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+      }
+
+      .hero-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        animation: fadeRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+      }
+
+      .btn-glow {
+        text-decoration: none;
+        background: var(--cyan);
+        color: var(--ink-dark);
+        font-weight: 800;
+        font-size: 0.94rem;
+        padding: 0.88rem 1.5rem;
+        border-radius: 14px;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        box-shadow: 0 12px 28px rgba(56, 189, 248, 0.28);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .btn-glow:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 34px rgba(56, 189, 248, 0.38);
+      }
+
+      .btn-ghost {
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--ink-light);
+        font-weight: 700;
+        font-size: 0.94rem;
+        padding: 0.88rem 1.4rem;
+        border-radius: 14px;
+        border: 1px solid var(--border-glow);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease;
+      }
+
+      .btn-ghost:hover {
+        transform: translateY(-3px);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .hero-collage {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        position: relative;
+        animation: fadeRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+      }
+
+      .collage-card {
+        background: var(--card-light);
+        color: var(--ink-dark);
+        border-radius: 18px;
+        padding: 0.65rem 0.65rem 0.85rem;
+        box-shadow: 0 18px 38px rgba(2, 6, 23, 0.42);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .collage-card:nth-child(1) {
+        transform: rotate(-2.5deg);
+      }
+      .collage-card:nth-child(2) {
+        transform: rotate(2.5deg) translateY(18px);
+      }
+      .collage-card:nth-child(3) {
+        grid-column: span 2;
+        transform: rotate(-1deg);
+      }
+
+      .collage-card:hover {
+        transform: rotate(0deg) scale(1.02);
+      }
+
+      .collage-frame {
+        height: 165px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #1e293b;
+      }
+
+      .collage-card:nth-child(3) .collage-frame {
+        height: 180px;
+      }
+
+      .collage-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .collage-fallback {
+        display: none;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #e0f2fe, #fce7f3);
+      }
+
+      .collage-frame.broken img {
+        display: none;
+      }
+
+      .collage-frame.broken .collage-fallback {
+        display: flex;
+      }
+
+      .collage-note {
+        font-family: "Caveat", cursive;
+        font-size: 1.45rem;
+        text-align: center;
+        margin-top: 0.45rem;
+        color: var(--ink-dark);
+      }
+
+      .storybook-main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1rem clamp(1.2rem, 4vw, 2.5rem) 5rem;
+      }
+
+      .story-grid-row {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: clamp(1.8rem, 4vw, 3.5rem);
+        align-items: center;
+        margin-bottom: 5.5rem;
+      }
+
+      .story-grid-row.swap .story-text-box {
+        order: 2;
+      }
+
+      .story-grid-row.swap .story-photo-box {
+        order: 1;
+      }
+
+      .reveal-block {
+        opacity: 0;
+        transform: translateY(36px);
+        transition:
+          opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .reveal-block.shown {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .chapter-kicker {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        padding: 0.32rem 0.8rem;
+        border-radius: 8px;
+        margin-bottom: 0.85rem;
+      }
+
+      .k-cyan {
+        background: rgba(56, 189, 248, 0.18);
+        color: #7dd3fc;
+      }
+      .k-gold {
+        background: rgba(251, 191, 36, 0.18);
+        color: #fde047;
+      }
+      .k-coral {
+        background: rgba(251, 113, 133, 0.18);
+        color: #fda4af;
+      }
+      .k-violet {
+        background: rgba(167, 139, 250, 0.2);
+        color: #ddd6fe;
+      }
+
+      .story-text-box h2 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(1.8rem, 3.8vw, 2.75rem);
+        line-height: 1.12;
+        margin-bottom: 1.1rem;
+        color: #fff;
+      }
+
+      .story-text-box p {
+        color: var(--ink-muted);
+        margin-bottom: 1rem;
+        font-size: 1.03rem;
+      }
+
+      .humiliation-quote {
+        margin-top: 1.1rem;
+        background: rgba(251, 191, 36, 0.12);
+        border-left: 4px solid var(--gold);
+        border-radius: 0 12px 12px 0;
+        padding: 0.85rem 1.1rem;
+        font-family: "Caveat", cursive;
+        font-size: 1.55rem;
+        line-height: 1.25;
+        color: #fef08a;
+      }
+
+      .mural-card {
+        background: var(--card-light);
+        color: var(--ink-dark);
+        border-radius: 22px;
+        padding: 0.85rem 0.85rem 1rem;
+        box-shadow: 0 22px 48px rgba(2, 6, 23, 0.45);
+        transform: rotate(1.5deg);
+        transition:
+          transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.35s ease;
+      }
+
+      .story-grid-row.swap .mural-card {
+        transform: rotate(-1.5deg);
+      }
+
+      .mural-card:hover {
+        transform: rotate(0deg) translateY(-4px);
+        box-shadow: 0 28px 58px rgba(56, 189, 248, 0.18);
+      }
+
+      .mural-media {
+        position: relative;
+        height: 310px;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: zoom-in;
+        background: #0f172a;
+      }
+
+      .mural-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.4s ease;
+      }
+
+      .mural-card:hover .mural-media img {
+        transform: scale(1.03);
+      }
+
+      /* ANIMAÇÃO DE SUSPENSE NA REVELAÇÃO DA IMAGEM (SEM TEXTO) */
+      .suspense-media {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .suspense-media img {
+        opacity: 0.35;
+        filter: blur(18px) brightness(0.65);
+        transform: scale(1.1);
+        transition:
+          opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+          filter 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .suspense-flash {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.7),
+          rgba(56, 189, 248, 0.2) 55%,
+          transparent 80%
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .suspense-media.revealed img {
+        opacity: 1;
+        filter: blur(0px) brightness(1);
+        transform: scale(1);
+      }
+
+      .suspense-media.revealed .suspense-flash {
+        animation: revealFlash 0.75s ease-out forwards;
+      }
+
+      @keyframes revealFlash {
+        0% {
+          opacity: 0.85;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+
+      .mural-fallback {
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 1.25rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0.45rem;
+        cursor: default;
+        background: linear-gradient(135deg, #e0f2fe, #fef3c7);
+      }
+
+      .mural-media.broken img {
+        display: none;
+      }
+
+      .mural-media.broken .mural-fallback {
+        display: flex;
+      }
+
+      .pick-btn {
+        background: var(--ink-dark);
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 0.35rem 0.85rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .mural-caption {
+        margin-top: 0.65rem;
+        font-family: "Caveat", cursive;
+        font-size: 1.5rem;
+        text-align: center;
+        color: var(--ink-dark);
+      }
+
+      .gallery-panel {
+        background: var(--bg-slate);
+        border: 1px solid var(--border-glow);
+        border-radius: 26px;
+        padding: clamp(1.8rem, 4vw, 3rem);
+        margin-bottom: 5.5rem;
+        box-shadow: 0 22px 50px rgba(2, 6, 23, 0.4);
+      }
+
+      .gallery-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+        padding-bottom: 1.2rem;
+        border-bottom: 1px solid var(--border-glow);
+      }
+
+      .gallery-panel h2 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(2rem, 4.2vw, 3rem);
+        line-height: 1.08;
+        color: #fff;
+      }
+
+      .gallery-panel p {
+        color: var(--ink-muted);
+        max-width: 560px;
+        margin-top: 0.45rem;
+      }
+
+      .photos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .photo-tile {
+        background: var(--card-light);
+        border-radius: 16px;
+        padding: 0.55rem;
+        box-shadow: 0 12px 26px rgba(2, 6, 23, 0.35);
+        transition: transform 0.25s ease;
+      }
+
+      .photo-tile:nth-child(odd) {
+        transform: rotate(-1deg);
+      }
+      .photo-tile:nth-child(even) {
+        transform: rotate(1deg);
+      }
+      .photo-tile:hover {
+        transform: rotate(0deg) translateY(-5px);
+      }
+
+      .tile-box {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        border-radius: 11px;
+        overflow: hidden;
+        cursor: zoom-in;
+        background: #0f172a;
+      }
+
+      .tile-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .finale-banner {
+        background: linear-gradient(
+          145deg,
+          #172554 0%,
+          #1e1b4b 55%,
+          #0f172a 100%
+        );
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 28px;
+        padding: clamp(2rem, 5vw, 3.8rem);
+        box-shadow: 0 26px 64px rgba(2, 6, 23, 0.55);
+      }
+
+      .finale-banner h2 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+        line-height: 1.08;
+        color: var(--gold);
+        margin-bottom: 1.8rem;
+      }
+
+      .finale-columns {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 2.5rem;
+        align-items: start;
+      }
+
+      .finale-letter p {
+        color: rgba(248, 250, 252, 0.92);
+        margin-bottom: 1.15rem;
+        font-size: 1.04rem;
+      }
+
+      .finale-polaroid {
+        position: sticky;
+        top: 5.5rem;
+        background: var(--card-light);
+        color: var(--ink-dark);
+        border-radius: 20px;
+        padding: 0.8rem 0.8rem 1rem;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+        transform: rotate(1.5deg);
+      }
+
+      .finale-polaroid-box {
+        position: relative;
+        height: 330px;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: zoom-in;
+        background: #0f172a;
+      }
+
+      .finale-polaroid-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .finale-polaroid-empty {
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 1.2rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0.4rem;
+        background: linear-gradient(135deg, #fef3c7, #e0f2fe);
+      }
+
+      .finale-polaroid-box.broken img {
+        display: none;
+      }
+
+      .finale-polaroid-box.broken .finale-polaroid-empty {
+        display: flex;
+      }
+
+      .finale-polaroid-cap {
+        margin-top: 0.65rem;
+        font-family: "Caveat", cursive;
+        font-size: 1.55rem;
+        text-align: center;
+      }
+
+      .finale-footer-bar {
+        margin-top: 2.2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .madrinha-sign {
+        font-family: "Fraunces", serif;
+        font-style: italic;
+        font-size: 1.35rem;
+        color: var(--cyan);
+      }
+
+      .modal-viewer {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.88);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        z-index: 2000;
+      }
+
+      .modal-viewer.open {
+        display: flex;
+      }
+
+      .modal-card {
+        background: var(--card-light);
+        color: var(--ink-dark);
+        border-radius: 20px;
+        padding: 1rem 1rem 1.2rem;
+        max-width: min(860px, 95vw);
+        max-height: 90vh;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .modal-card img {
+        max-height: 68vh;
+        width: auto;
+        max-width: 100%;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+
+      .modal-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .modal-cap {
+        font-family: "Caveat", cursive;
+        font-size: 1.65rem;
+      }
+
+      .modal-close {
+        background: var(--ink-dark);
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 0.45rem 1rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      footer {
+        text-align: center;
+        padding: 2rem 1.5rem 3.5rem;
+        color: var(--ink-muted);
+        font-size: 0.9rem;
+      }
+
+      @keyframes fadeRise {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 900px) {
+        .finale-columns {
+          grid-template-columns: 1fr;
+        }
+        .finale-polaroid {
+          position: static;
+          transform: rotate(0deg);
+        }
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding-top: 6rem;
+        }
+        .story-grid-row {
+          grid-template-columns: 1fr;
+          gap: 1.8rem;
+          margin-bottom: 4rem;
+        }
+        .story-grid-row.swap .story-text-box,
+        .story-grid-row.swap .story-photo-box {
+          order: unset;
+        }
+        .nav-links {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+        .reveal-block {
+          opacity: 1;
+          transform: none;
+        }
+        #fireworksCanvas {
+          display: none;
+        }
+        .suspense-media img {
+          opacity: 1 !important;
+          filter: none !important;
+          transform: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+
+    <nav class="top-bar" aria-label="Navegação">
+      <span class="brand-mark">Pepeco → Frangonildo</span>
+      <div class="nav-links">
+        <a href="#sec-1" class="nav-pill">01. Pepeco</a>
+        <a href="#sec-2" class="nav-pill">02. Passos</a>
+        <a href="#sec-3" class="nav-pill">03. Praia</a>
+        <a href="#sec-4" class="nav-pill">04. Frangonildo</a>
+        <a href="#galeria-fotos" class="nav-pill">Galeria</a>
+        <a href="#sec-final" class="nav-pill">05. Formatura</a>
+      </div>
+      <button type="button" class="confetti-trigger" id="topConfettiBtn">
+        🎆 Fogos
+      </button>
+      <div class="scroll-line" aria-hidden="true">
+        <div class="scroll-line-fill" id="scrollLineFill"></div>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <div class="hero-chip">🎓 Homenagem da Madrinha • Formatura</div>
+        <h1>
+          De <span class="pepeco-span">Pepeco</span> a
+          <span class="frango-badge">Frangonildo</span>: uma história que tenho
+          orgulho de contar ❤️
+        </h1>
+        <p class="hero-desc"></p>
+        <div class="hero-btns">
+          <a href="#sec-1" class="btn-glow">Explorar a história ↓</a>
+          <a href="#galeria-fotos" class="btn-ghost">Ver todas as fotos</a>
+          <button type="button" class="btn-ghost" id="heroConfettiBtn">
+            🎆 Soltar fogos
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-collage">
+        <div class="collage-card">
+          <div class="collage-frame">
+            <img src="img/chorao.JPG" alt="Pepeco na infância" />
+            <div class="collage-fallback">😭</div>
+          </div>
+          <div class="collage-note">Pepeco chorão</div>
+        </div>
+
+        <div class="collage-card">
+          <div class="collage-frame">
+            <img src="img/praia.jpg" alt="Primeira ida à praia" />
+            <div class="collage-fallback">🌊</div>
+          </div>
+          <div class="collage-note">Primeira praia</div>
+        </div>
+
+        <div class="collage-card">
+          <div class="collage-frame">
+            <img src="img/academia.jpg" alt="Frangonildo na academia" />
+            <div class="collage-fallback">🍗💪</div>
+          </div>
+          <div class="collage-note">De Pepeco a Frangonildo</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="storybook-main">
+      <article class="story-grid-row reveal-block" id="sec-1">
+        <div class="story-text-box">
+          <span class="chapter-kicker k-coral">Capítulo 01 • A Era Pepeco</span>
+          <h2>Quase seis meses sob os cuidados da madrinha</h2>
+          <p>Pepeco,</p>
+          <p>
+            Hoje, enquanto penso na sua formatura e em tudo o que esse momento
+            representa, é impossível não voltar no tempo e lembrar daquele
+            menininho que conheci há tantos anos.
+          </p>
+          <p>
+            Parece que foi ontem que você chegou à nossa família e, pouco tempo
+            depois, passou quase seis meses sob meus cuidados, dentro da minha
+            casa. E olha... quem viveu aquela época sabe que não era pouca
+            coisa! Você era chorão demais! Qualquer coisinha era motivo para
+            chorar.
+          </p>
+          <div class="humiliation-quote">
+            Tenho várias histórias daquela época, mas vou poupar a humilhação.
+          </div>
+        </div>
+
+        <div class="story-photo-box">
+          <div class="mural-card">
+            <div
+              class="mural-media suspense-media"
+              id="mural-1"
+              data-cap="Qualquer coisinha era motivo..."
+              data-delay="550"
+            >
+              <img src="img/chorao.JPG" alt="Pepeco na época de chorão" />
+              <div class="suspense-flash"></div>
+              <div class="mural-fallback">
+                <span style="font-size: 2.6rem">😭👶</span>
+                <button type="button" class="pick-btn" data-box="mural-1">
+                  Escolher foto
+                </button>
+              </div>
+            </div>
+            <div class="mural-caption">Qualquer coisinha era motivo...</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="story-grid-row swap reveal-block" id="sec-2">
+        <div class="story-text-box">
+          <span class="chapter-kicker k-gold"
+            >Capítulo 02 • Primeiras Descobertas</span
+          >
+          <h2>Passos, palavras próprias e o começo de um laço eterno</h2>
+          <p>
+            Tive o privilégio de acompanhar seus primeiros passos, ouvir suas
+            primeiras palavras — inclusive aquelas que só você entendia,
+            participar das suas descobertas e acompanhar de perto tantas fases
+            da sua infância.
+          </p>
+        </div>
+
+        <div class="story-photo-box">
+          <div class="mural-card">
+            <div
+              class="mural-media suspense-media"
+              id="mural-2"
+              data-cap="Primeiros passos e descobertas"
+              data-delay="550"
+            >
+              <img src="img/cuidados.JPG" alt="Cuidados e infância" />
+              <div class="suspense-flash"></div>
+              <div class="mural-fallback">
+                <span style="font-size: 2.6rem">👣🗣️</span>
+                <button type="button" class="pick-btn" data-box="mural-2">
+                  Escolher foto
+                </button>
+              </div>
+            </div>
+            <div class="mural-caption">Primeiros passos e descobertas</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="story-grid-row reveal-block" id="sec-3">
+        <div class="story-text-box">
+          <span class="chapter-kicker k-cyan"
+            >Capítulo 03 • Memória de Ouro</span
+          >
+          <h2>Sua primeira ida à praia</h2>
+          <p>
+            Guardo com muito carinho cada uma dessas lembranças. E, entre elas,
+            existe uma que ocupa um lugar muito especial no meu coração: sua
+            primeira ida à praia.
+          </p>
+          <p>
+            Poder levar você e seu irmão para conhecer o mar pela primeira vez
+            foi um daqueles presentes que a vida me deu. Talvez, para você,
+            tenha sido apenas mais um passeio, mas, para mim, foi muito mais do
+            que isso. Foi a alegria de estar presente nesse momento, de
+            compartilhar com vocês um momento que jamais vou esquecer.
+          </p>
+        </div>
+
+        <div class="story-photo-box">
+          <div class="mural-card">
+            <div
+              class="mural-media suspense-media"
+              id="mural-3"
+              data-cap="Você, seu irmão e o mar"
+              data-delay="550"
+            >
+              <img src="img/praia.jpg" alt="Primeira ida à praia" />
+              <div class="suspense-flash"></div>
+              <div class="mural-fallback">
+                <span style="font-size: 2.6rem">🌊🏖️</span>
+                <button type="button" class="pick-btn" data-box="mural-3">
+                  Escolher foto
+                </button>
+              </div>
+            </div>
+            <div class="mural-caption">Você, seu irmão e o mar</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="story-grid-row swap reveal-block" id="sec-4">
+        <div class="story-text-box">
+          <span class="chapter-kicker k-violet"
+            >Capítulo 04 • Plot Twists da Vida</span
+          >
+          <h2>Novas fases e o lendário Frangonildo</h2>
+          <p>
+            O tempo foi passando, aquele menininho foi crescendo e, aos poucos,
+            fui conhecendo novas versões de você. Vieram outras fases, novas
+            amizades, novas experiências, escolhas e histórias.
+          </p>
+          <p>
+            É muito especial perceber que pude participar de tantos momentos
+            diferentes da sua vida. Desde os primeiros passos até as conversas,
+            os conselhos e as brincadeiras de hoje. Aliás, quem diria que o
+            nosso Pepeco se transformaria no nosso Frangonildo, com essa
+            história de academia? Acho que algumas coisas realmente mudam, mas
+            outras continuam sendo motivo de boas risadas!
+          </p>
+        </div>
+
+        <div class="story-photo-box">
+          <div class="mural-card">
+            <div
+              class="mural-media suspense-media"
+              id="mural-4"
+              data-cap="O famoso Frangonildo"
+              data-delay="600"
+            >
+              <img src="img/academia.jpg" alt="Frangonildo na academia" />
+              <div class="suspense-flash"></div>
+              <div class="mural-fallback">
+                <span style="font-size: 2.6rem">🍗💪</span>
+                <button type="button" class="pick-btn" data-box="mural-4">
+                  Escolher foto
+                </button>
+              </div>
+            </div>
+            <div class="mural-caption">O famoso Frangonildo</div>
+          </div>
+        </div>
+      </article>
+
+      <section class="gallery-panel reveal-block" id="galeria-fotos">
+        <div class="gallery-top">
+          <div>
+            <span class="chapter-kicker k-cyan">Galeria Completa</span>
+          </div>
+        </div>
+        <div class="photos-grid" id="photosGrid"></div>
+      </section>
+
+      <section class="finale-banner reveal-block" id="sec-final">
+        <span class="chapter-kicker k-gold">Capítulo Final • Formatura</span>
+        <h2>E agora chegamos aqui: à sua formatura 🎓</h2>
+
+        <div class="finale-columns">
+          <div class="finale-letter">
+            <p>
+              Confesso que é difícil não se emocionar ao perceber o quanto o
+              tempo passou. Parece que foi tudo tão rápido! Aquele menininho que
+              um dia esteve sob meus cuidados agora está encerrando uma etapa
+              tão importante da vida e se preparando para descobrir tudo o que o
+              mundo ainda tem a oferecer.
+            </p>
+
+            <p>
+              Quero que você saiba que é uma alegria enorme fazer parte desse
+              momento. Tenho muito orgulho de acompanhar sua trajetória e de
+              poder olhar para trás e reconhecer tantos pedacinhos da sua
+              história nos quais também estive presente.
+            </p>
+
+            <p>
+              A formatura representa o encerramento de um ciclo, mas também o
+              começo de muitos outros. Novos caminhos, sonhos,
+              responsabilidades, desafios e oportunidades estarão à sua frente.
+              E meu desejo é que você tenha coragem para buscar tudo aquilo que
+              fizer seu coração feliz.
+            </p>
+
+            <p>
+              Nunca deixe de ser esse cara emotivo, de sentir as coisas de
+              verdade, de demonstrar carinho e de valorizar as pessoas que
+              caminham ao seu lado. Não tenha medo de sonhar grande, de errar,
+              de recomeçar e de descobrir novos caminhos.
+            </p>
+
+            <p>
+              E, acima de tudo, nunca se esqueça de onde veio, de quem esteve ao
+              seu lado e de todas as pessoas que torcem pela sua felicidade.
+            </p>
+
+            <p>
+              Se existe algo que quero que você leve desta homenagem é a certeza
+              de que acompanhar sua vida foi e continua sendo um presente para
+              mim.
+            </p>
+
+            <p>
+              Eu conheci o Pepeco, cuidei daquele menininho chorão, acompanhei
+              suas descobertas, apresentei o mar a você, participei das suas
+              histórias e hoje tenho o privilégio de aplaudir o homem que está
+              se tornando.
+            </p>
+
+            <p>
+              Que venham muitos outros capítulos, muitas conquistas e muitas
+              histórias para contarmos e lembrarmos juntos.
+            </p>
+
+            <p>
+              Estarei sempre aqui, torcendo por você e vibrando com cada
+              vitória.
+            </p>
+          </div>
+
+          <div class="finale-polaroid">
+            <div
+              class="finale-polaroid-box suspense-media"
+              id="finalBox"
+              data-cap="Momento da formatura 🎓"
+              data-delay="750"
+            >
+              <img src="img/final.jpg" alt="Foto final da formatura" />
+              <div class="suspense-flash"></div>
+              <div class="finale-polaroid-empty">
+                <span style="font-size: 2.5rem">🎓</span>
+                <small>Foto final na pasta <code>img/</code></small>
+              </div>
+            </div>
+            <div class="finale-polaroid-cap">
+              Atualizaremos essa foto, mas agora você sendo o formando 🎓
+            </div>
+          </div>
+        </div>
+
+        <div class="finale-footer-bar">
+          <div class="madrinha-sign">
+            Com todo o carinho e orgulho da sua madrinha! ❤️
+          </div>
+          <button type="button" class="btn-glow" id="finaleConfettiBtn">
+            🎆 Celebrar formatura
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <div
+      class="modal-viewer"
+      id="modalViewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Foto ampliada"
+    >
+      <div class="modal-card">
+        <img id="modalImg" src="" alt="" />
+        <div class="modal-bar">
+          <span class="modal-cap" id="modalCap"></span>
+          <button type="button" class="modal-close" id="modalCloseBtn">
+            Fechar ✕
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="filePicker" accept="image/*" hidden />
+
+    <footer>
+      Feito com carinho, risadas e muito orgulho para celebrar essa formatura.
+    </footer>
+
+    <script>
+      const IMG_FOLDER = "img";
+
+      const folderPhotos = [
+        "chorao.JPG",
+        "cuidados.JPG",
+        "cuidados2.JPG",
+        "cuidados3.JPG",
+        "praia.jpg",
+        "academia.jpg",
+        "IMG_20150926_112924329.jpg",
+        "SAM_1467.JPG",
+        "DSC01850.JPG",
+        "DSC01973.JPG",
+        "DSC02715.JPG",
+        "DSC02716.JPG",
+        "DSC03595.JPG",
+        "DSC03598.JPG",
+        "DSC03698.JPG",
+        "IMG_0177.JPG",
+        "IMG_0630.JPG",
+        "IMG_0739.JPG",
+        "IMG_20230814_170034704.jpg",
+        "IMG_20230814_194429519_HDR.jpg",
+        "IMG_20231104_223823749.jpg",
+        "IMG_20240422_124812204.jpg",
+        "IMG_20250117_202201800_HDR.jpg",
+        "IMG_4444.JPG",
+        "final.jpg",
+      ];
+
+      // REVELAÇÃO EM SUSPENSE DAS IMAGENS
+      function triggerSuspenseReveal(container, delayMs = 500) {
+        if (!container || container.dataset.suspenseStarted) return;
+        container.dataset.suspenseStarted = "true";
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          container.classList.add("revealed");
+          return;
+        }
+
+        setTimeout(() => {
+          container.classList.add("revealed");
+        }, delayMs);
+      }
+
+      const suspenseObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const delay = Number(entry.target.dataset.delay || 450);
+              triggerSuspenseReveal(entry.target, delay);
+              suspenseObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.2 },
+      );
+
+      document.querySelectorAll(".suspense-media").forEach((el) => {
+        suspenseObserver.observe(el);
+      });
+
+      // FOGOS DE ARTIFÍCIO NO CANVAS
+      const fwCanvas = document.getElementById("fireworksCanvas");
+      const fwCtx = fwCanvas.getContext("2d");
+      const rockets = [];
+      const sparks = [];
+      const fwColors = [
+        "#38BDF8",
+        "#FBBF24",
+        "#FB7185",
+        "#A78BFA",
+        "#34D399",
+        "#F472B6",
+      ];
+
+      function resizeFireworks() {
+        fwCanvas.width = window.innerWidth;
+        fwCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeFireworks);
+      resizeFireworks();
+
+      function explodeAt(x, y, color, particleCount = 46) {
+        for (let i = 0; i < particleCount; i++) {
+          const angle =
+            (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.25;
+          const speed = 1.8 + Math.random() * 5.2;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.014 + Math.random() * 0.014,
+            gravity: 0.065,
+            drag: 0.985,
+            size: 2 + Math.random() * 2.5,
+            color: Math.random() > 0.22 ? color : "#FFFFFF",
+          });
+        }
+      }
+
+      function launchFireworkShow(salvos = 5, spreadInterval = 240) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          return;
+        for (let s = 0; s < salvos; s++) {
+          setTimeout(() => {
+            const startX = fwCanvas.width * (0.18 + Math.random() * 0.64);
+            const targetY = fwCanvas.height * (0.14 + Math.random() * 0.34);
+            const color = fwColors[Math.floor(Math.random() * fwColors.length)];
+            rockets.push({
+              x: startX,
+              y: fwCanvas.height + 10,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: -9.5 - Math.random() * 3.5,
+              targetY,
+              color,
+            });
+          }, s * spreadInterval);
+        }
+      }
+
+      function animateFireworks() {
+        fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.x += r.vx;
+          r.y += r.vy;
+          r.vy += 0.14;
+
+          fwCtx.save();
+          fwCtx.beginPath();
+          fwCtx.arc(r.x, r.y, 3.2, 0, Math.PI * 2);
+          fwCtx.fillStyle = r.color;
+          fwCtx.shadowBlur = 12;
+          fwCtx.shadowColor = r.color;
+          fwCtx.fill();
+          fwCtx.restore();
+
+          if (r.y <= r.targetY || r.vy >= -1.2) {
+            explodeAt(r.x, r.y, r.color, 48);
+            rockets.splice(i, 1);
+          }
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          fwCtx.save();
+          fwCtx.globalAlpha = Math.max(0, p.alpha);
+          fwCtx.beginPath();
+          fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fwCtx.fillStyle = p.color;
+          fwCtx.shadowBlur = 10;
+          fwCtx.shadowColor = p.color;
+          fwCtx.fill();
+          fwCtx.restore();
+        }
+
+        requestAnimationFrame(animateFireworks);
+      }
+      requestAnimationFrame(animateFireworks);
+
+      window.addEventListener("load", () => {
+        setTimeout(() => launchFireworkShow(5, 220), 250);
+      });
+
+      const photosGrid = document.getElementById("photosGrid");
+      const modalViewer = document.getElementById("modalViewer");
+      const modalImg = document.getElementById("modalImg");
+      const modalCap = document.getElementById("modalCap");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+      function openViewer(src, cap = "Lembrança especial") {
+        modalImg.src = src;
+        modalImg.alt = cap;
+        modalCap.textContent = cap;
+        modalViewer.classList.add("open");
+      }
+
+      function closeViewer() {
+        modalViewer.classList.remove("open");
+        modalImg.src = "";
+      }
+
+      modalCloseBtn.addEventListener("click", closeViewer);
+      modalViewer.addEventListener("click", (e) => {
+        if (e.target === modalViewer) closeViewer();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeViewer();
+      });
+
+      function buildGallery(list) {
+        photosGrid.innerHTML = "";
+
+        list.forEach((file, i) => {
+          const src = `${IMG_FOLDER}/${file}`;
+          const cap = `Recordação #${String(i + 1).padStart(2, "0")}`;
+          const tile = document.createElement("div");
+          tile.className = "photo-tile";
+
+          const box = document.createElement("div");
+          box.className = "tile-box suspense-media";
+          box.dataset.delay = String(260 + (i % 5) * 120);
+
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = cap;
+          img.loading = "lazy";
+
+          const flash = document.createElement("div");
+          flash.className = "suspense-flash";
+
+          img.addEventListener("error", () => {
+            tile.remove();
+          });
+
+          box.addEventListener("click", () => {
+            if (!box.classList.contains("revealed")) {
+              box.dataset.suspenseStarted = "true";
+              box.classList.add("revealed");
+              return;
+            }
+            if (img.complete && img.naturalWidth > 0) {
+              openViewer(img.currentSrc || img.src, cap);
+            }
+          });
+
+          box.appendChild(img);
+          box.appendChild(flash);
+          tile.appendChild(box);
+          photosGrid.appendChild(tile);
+          suspenseObserver.observe(box);
+        });
+      }
+
+      async function loadAllPhotos() {
+        buildGallery(folderPhotos);
+        try {
+          const resp = await fetch(`${IMG_FOLDER}/fotos.json`, {
+            cache: "no-store",
+          });
+          if (!resp.ok) return;
+          const extra = await resp.json();
+          if (Array.isArray(extra) && extra.length > 0) {
+            buildGallery([...new Set([...folderPhotos, ...extra])]);
+          }
+        } catch {}
+      }
+
+      loadAllPhotos();
+
+      document.querySelectorAll(".mural-media").forEach((box) => {
+        const img = box.querySelector("img");
+        img?.addEventListener("error", () => box.classList.add("broken"));
+        box.addEventListener("click", (e) => {
+          if (e.target.closest(".pick-btn")) return;
+          if (!box.classList.contains("revealed")) {
+            box.dataset.suspenseStarted = "true";
+            box.classList.add("revealed");
+            return;
+          }
+          if (
+            !box.classList.contains("broken") &&
+            img?.complete &&
+            img.naturalWidth > 0
+          ) {
+            openViewer(img.currentSrc || img.src, box.dataset.cap || img.alt);
+          }
+        });
+      });
+
+      document.querySelectorAll(".collage-frame").forEach((cf) => {
+        const img = cf.querySelector("img");
+        img?.addEventListener("error", () => cf.classList.add("broken"));
+      });
+
+      const finalBox = document.getElementById("finalBox");
+      if (finalBox) {
+        const fImg = finalBox.querySelector("img");
+        fImg?.addEventListener("error", () => finalBox.classList.add("broken"));
+        finalBox.addEventListener("click", () => {
+          if (!finalBox.classList.contains("revealed")) {
+            finalBox.dataset.suspenseStarted = "true";
+            finalBox.classList.add("revealed");
+            return;
+          }
+          if (
+            !finalBox.classList.contains("broken") &&
+            fImg?.complete &&
+            fImg.naturalWidth > 0
+          ) {
+            openViewer(
+              fImg.currentSrc || fImg.src,
+              finalBox.dataset.cap || "Foto final",
+            );
+          }
+        });
+      }
+
+      const scrollLineFill = document.getElementById("scrollLineFill");
+      let reachedBottomFireworks = false;
+
+      function checkScrollProgress() {
+        const el = document.documentElement;
+        const total = el.scrollHeight - window.innerHeight;
+        const pct = total > 0 ? (window.scrollY / total) * 100 : 0;
+        scrollLineFill.style.width = `${pct}%`;
+
+        if (
+          total > 0 &&
+          window.scrollY + window.innerHeight >= el.scrollHeight - 40
+        ) {
+          if (!reachedBottomFireworks) {
+            reachedBottomFireworks = true;
+            launchFireworkShow(7, 210);
+          }
+        } else if (window.scrollY < total * 0.65) {
+          reachedBottomFireworks = false;
+        }
+      }
+
+      window.addEventListener("scroll", checkScrollProgress, { passive: true });
+      checkScrollProgress();
+
+      const blocks = document.querySelectorAll(".reveal-block");
+      const pills = document.querySelectorAll(".nav-pill");
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("shown");
+              if (entry.target.id) {
+                pills.forEach((p) => {
+                  p.classList.toggle(
+                    "active",
+                    p.getAttribute("href") === `#${entry.target.id}`,
+                  );
+                });
+              }
+              if (
+                entry.target.id === "sec-final" &&
+                !entry.target.dataset.celebrated
+              ) {
+                entry.target.dataset.celebrated = "true";
+                launchFireworkShow(6, 220);
+              }
+            }
+          });
+        },
+        { threshold: 0.14 },
+      );
+      blocks.forEach((b) => obs.observe(b));
+
+      const filePicker = document.getElementById("filePicker");
+      let targetBoxId = null;
+
+      document.querySelectorAll(".pick-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          targetBoxId = btn.dataset.box;
+          filePicker.value = "";
+          filePicker.click();
+        });
+      });
+
+      filePicker.addEventListener("change", () => {
+        const f = filePicker.files?.[0];
+        if (!f || !targetBoxId) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const box = document.getElementById(targetBoxId);
+          if (box) {
+            box.classList.remove("broken");
+            let img = box.querySelector("img");
+            if (!img) {
+              img = document.createElement("img");
+              box.prepend(img);
+            }
+            img.src = reader.result;
+            box.dataset.suspenseStarted = "true";
+            box.classList.add("revealed");
+          }
+        };
+        reader.readAsDataURL(f);
+      });
+
+      document
+        .getElementById("topConfettiBtn")
+        .addEventListener("click", () => launchFireworkShow(5, 190));
+      document
+        .getElementById("heroConfettiBtn")
+        .addEventListener("click", () => launchFireworkShow(6, 190));
+      document
+        .getElementById("finaleConfettiBtn")
+        .addEventListener("click", () => launchFireworkShow(8, 180));
+    </script>
+  </body>
+</html>
