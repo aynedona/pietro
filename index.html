@@ -619,6 +619,13 @@
         gap: 1.25rem;
       }
 
+      @media (max-width: 520px) {
+        .photos-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.75rem;
+        }
+      }
+
       .photo-tile {
         background: var(--card-light);
         border-radius: 16px;
@@ -1300,14 +1307,16 @@
       const suspenseObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
+            const passedTop =
+              entry.boundingClientRect.top < window.innerHeight * 0.95;
+            if (entry.isIntersecting || passedTop) {
               const delay = Number(entry.target.dataset.delay || 450);
               triggerSuspenseReveal(entry.target, delay);
               suspenseObserver.unobserve(entry.target);
             }
           });
         },
-        { threshold: 0.2 },
+        { threshold: 0 },
       );
 
       document.querySelectorAll(".suspense-media").forEach((el) => {
@@ -1595,7 +1604,9 @@
       const obs = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
+            const passedTop =
+              entry.boundingClientRect.top < window.innerHeight * 0.92;
+            if (entry.isIntersecting || passedTop) {
               entry.target.classList.add("shown");
               if (entry.target.id) {
                 pills.forEach((p) => {
@@ -1615,9 +1626,19 @@
             }
           });
         },
-        { threshold: 0.14 },
+        { threshold: 0, rootMargin: "0px 0px -40px 0px" },
       );
       blocks.forEach((b) => obs.observe(b));
+
+      document.querySelectorAll('a[href^="#"]').forEach((link) => {
+        link.addEventListener("click", () => {
+          const targetId = link.getAttribute("href")?.slice(1);
+          const targetEl = targetId ? document.getElementById(targetId) : null;
+          if (targetEl?.classList.contains("reveal-block")) {
+            targetEl.classList.add("shown");
+          }
+        });
+      });
 
       const filePicker = document.getElementById("filePicker");
       let targetBoxId = null;
